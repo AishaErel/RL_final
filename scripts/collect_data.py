@@ -42,7 +42,7 @@ def flatten_observation(observation):
 
 def main():
     densities = ["low", "medium", "high"]
-    episodes_per_density = 30
+    episodes_per_density = 100
     max_steps = 15
 
     observations = []
