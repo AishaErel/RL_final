@@ -57,7 +57,7 @@ def main():
         else:
             drive_action = 3      # initiate lane change
 
-        request_action = 1        # no communication for this test
+        request_action = 0        # no communication for this test
 
         action = {
             "drive": drive_action,
