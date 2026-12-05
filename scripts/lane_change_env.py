@@ -363,6 +363,26 @@ class LaneChangeEnv(gym.Env):
       )
   
       return message, True
+    def preview_message(self, request_action):
+        """
+        Return a requested message without advancing the environment.
+        """
+
+        request_action = int(request_action)
+
+        if request_action == 0:
+            return np.zeros(5, dtype=np.float32), 0
+
+        if request_action == 1:
+            message, found = self._get_neighbor_message("front")
+            return message, int(found)
+
+        if request_action == 2:
+            message, found = self._get_neighbor_message("rear")
+            return message, int(found)
+
+        raise ValueError("Invalid request action")
+
 
     def render(self):
         return self.base_env.render()
