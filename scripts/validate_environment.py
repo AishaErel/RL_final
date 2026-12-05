@@ -35,6 +35,7 @@ DENSITIES = ["low", "medium", "high"]
 COMMUNICATION_CONDITIONS = {
     "no_communication": 0,
     "ask_front": 1,
+    "ask_rear": 2,
 }
 
 SEEDS = [0, 1, 2]
@@ -57,6 +58,12 @@ def run_episode(traffic_density, request_action, seed):
     collision = False
 
     for step in range(MAX_STEPS):
+        # Stage 1: select and preview the communication request.
+        preview_message, preview_received = (
+            env.preview_message(request_action)
+        )
+
+        # Stage 2: choose the driving action after the request stage.
         # Maintain speed for two steps, then attempt a lane change.
         if step < 2:
             drive_action = 0
