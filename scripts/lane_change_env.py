@@ -133,6 +133,12 @@ class LaneChangeEnv(gym.Env):
         return observation, info
 
     def step(self, action):
+        """Advance one decision window.
+
+        The agent should first choose a request and call preview_message().
+        After seeing the returned message, it chooses the driving action and
+        calls this method once. The request cost is charged here exactly once.
+        """
         drive_action = int(action["drive"])
         request_action = int(action["request"])
 
@@ -351,18 +357,54 @@ class LaneChangeEnv(gym.Env):
         raise ValueError("neighbor_type must be 'front' or 'rear'")
 
     def _get_neighbor_message(self, neighbor_type):
-      ego = self.base_env.unwrapped.vehicle
-      neighbor = self._find_neighbor(neighbor_type)
-  
-      if neighbor is None:
-          return np.zeros(5, dtype=np.float32), False
-  
-      message = self.neighbor_model.create_message(
-          vehicle=neighbor,
-          ego_vehicle=ego,
-      )
-  
-      return message, True
+        """Return the requested message and whether a vehicle was found."""
+        ego = self.base_env.unwrapped.vehicle
+        neighbor = self._find_neighbor(neighbor_type)
+
+        if neighbor is None:
+            return np.zeros(5, dtype=np.float32), False
+
+        message = self.neighbor_model.create_message(
+            vehicle=neighbor,
+            ego_vehicle=ego,
+        )
+
+        return message, True
+
+    def preview_message(self, request_action):
+        """
+        Return a requested message without advancing the environment.
+
+        This is the first stage of the hierarchical architecture. It does not
+        move vehicles, charge communication cost, or apply a driving action.
+        The actual request is applied once when step() is called.
+        """
+
+        request_action = int(request_action)
+
+        if request_action == 0:
+            return np.zeros(5, dtype=np.float32), 0
+
+        if request_action == 1:
+            message, found = self._get_neighbor_message("front")
+            return message, int(found)
+
+        if request_action == 2:
+            message, found = self._get_neighbor_message("rear")
+            return message, int(found)
+
+        raise ValueError("Invalid request action")
+
+    def preview_observation(self, request_action):
+        """Return the current local state plus a previewed message."""
+        message, message_received = self.preview_message(request_action)
+        observation = {
+            "local": self._get_local_observation(),
+            "message": message,
+            "message_received": message_received,
+        }
+        return observation
+
 
     def render(self):
         return self.base_env.render()

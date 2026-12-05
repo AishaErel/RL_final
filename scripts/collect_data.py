@@ -71,8 +71,25 @@ def main():
             observation, info = env.reset(seed=seed)
 
             for step in range(max_steps):
-                # Random actions provide varied training data.
-                action = env.action_space.sample()
+                # Stage 1: choose a communication request.
+                request_action = int(
+                    env.action_space["request"].sample()
+                )
+
+                # Previewing does not advance the environment or apply cost.
+                # A learned request policy would use this message before the
+                # driving planner chooses the drive action.
+                env.preview_message(request_action)
+
+                # Stage 2: choose the driving action.
+                drive_action = int(
+                    env.action_space["drive"].sample()
+                )
+
+                action = {
+                    "drive": drive_action,
+                    "request": request_action,
+                }
 
                 next_observation, reward, terminated, truncated, info = (
                     env.step(action)
@@ -84,8 +101,8 @@ def main():
 
                 actions.append(
                     [
-                        int(action["drive"]),
-                        int(action["request"]),
+                        drive_action,
+                        request_action,
                     ]
                 )
 

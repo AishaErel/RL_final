@@ -52,12 +52,17 @@ def main():
     print(observation)
 
     for step in range(15):
+        # Stage 1: choose the communication request.
+        request_action = 0        # no communication for this test
+        preview_message, preview_received = (
+            env.preview_message(request_action)
+        )
+
+        # Stage 2: choose the driving action after the request stage.
         if step < 2:
             drive_action = 0      # maintain speed
         else:
             drive_action = 3      # initiate lane change
-
-        request_action = 0        # no communication for this test
 
         action = {
             "drive": drive_action,
