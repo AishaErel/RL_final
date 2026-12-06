@@ -1,0 +1,15 @@
+{
+  "observation_size": 12,
+  "actions": {
+    "0": "no_request",
+    "1": "request_front",
+    "2": "request_rear"
+  },
+  "communication_cost": 0.05,
+  "densities": [
+    "low"
+  ],
+  "seed": 42,
+  "timesteps": 512,
+  "world_model": null
+}
