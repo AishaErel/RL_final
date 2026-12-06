@@ -292,34 +292,3 @@ def load_mpc_artifacts(model_path, normalization_path=None):
     model.eval()
     return model, normalization
 
-
-def build_parser():
-    parser = argparse.ArgumentParser(
-        description="Train the high-level request/communication policy."
-    )
-    parser.add_argument(
-        "--traffic-density",
-        choices=("low", "medium", "high"),
-        default="medium",
-    )
-    parser.add_argument("--communication-cost", type=float, default=0.05)
-    parser.add_argument("--max-steps", type=int, default=15)
-    parser.add_argument("--timesteps", type=int, default=20_000)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument(
-        "--planner",
-        choices=("heuristic", "mpc"),
-        default="heuristic",
-        help="Use heuristic for a smoke test or MPC with a world model.",
-    )
-    parser.add_argument("--world-model", type=Path)
-    parser.add_argument("--normalization", type=Path)
-    parser.add_argument("--horizon", type=int, default=5)
-    parser.add_argument("--num-sequences", type=int, default=100)
-    parser.add_argument("--output", type=Path)
-    parser.add_argument(
-        "--algorithm",
-        choices=("ppo", "dqn"),
-        default="ppo",
-    )
-    return parser
