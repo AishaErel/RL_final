@@ -71,21 +71,30 @@ def main():
             observation, info = env.reset(seed=seed)
 
             for step in range(max_steps):
-                # Stage 1: choose a communication request.
+                # Stage 1: choose a valid communication request.
+                valid_requests = [0]
+                
+                local_observation = observation["local"]
+                
+                if local_observation[2] < 100.0:
+                    valid_requests.append(1)  # front vehicle exists
+                
+                if local_observation[3] < 100.0:
+                    valid_requests.append(2)  # rear vehicle exists
+                
                 request_action = int(
-                    env.action_space["request"].sample()
+                    np.random.choice(valid_requests)
                 )
-
-                # Previewing does not advance the environment or apply cost.
-                # A learned request policy would use this message before the
-                # driving planner chooses the drive action.
-                env.preview_message(request_action)
-
+                
+                # Preview the requested message before choosing the driving action.
+                # This does not move the environment or charge communication cost.
+                decision_observation = env.preview_observation(request_action)
+                
                 # Stage 2: choose the driving action.
                 drive_action = int(
                     env.action_space["drive"].sample()
                 )
-
+                
                 action = {
                     "drive": drive_action,
                     "request": request_action,
@@ -96,7 +105,7 @@ def main():
                 )
 
                 observations.append(
-                    flatten_observation(observation)
+                    flatten_observation(decision_observation)
                 )
 
                 actions.append(
