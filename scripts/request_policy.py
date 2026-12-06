@@ -60,12 +60,46 @@ class RandomRequestPolicy(RequestPolicy):
 
 
 class RLRequestPolicy(RequestPolicy):
-    """Placeholder for Member 2's trained discrete RL policy."""
+    """Request policy backed by a trained discrete RL model."""
 
     def __init__(self, model=None):
         self.model = model
 
     def select_request(self, observation):
-        raise NotImplementedError(
-            "Member 2 must implement the trained RL request policy."
+        if self.model is None:
+            raise RuntimeError(
+                "RLRequestPolicy requires a trained model."
+            )
+
+        prediction = self.model.predict(
+            observation,
+            deterministic=True,
         )
+
+        # Stable-Baselines3 returns (action, state).
+        if isinstance(prediction, tuple):
+            prediction = prediction[0]
+
+        prediction = np.asarray(prediction)
+
+        if prediction.size != 1:
+            raise ValueError(
+                "Expected exactly one request action."
+            )
+
+        action = int(prediction.item())
+
+        if action not in (
+            REQUEST_NONE,
+            REQUEST_FRONT,
+            REQUEST_REAR,
+        ):
+            raise ValueError(
+                f"Model returned invalid request action: {action}"
+            )
+
+        # Do not request information from a nonexistent neighbor.
+        if action not in valid_requests(observation):
+            return REQUEST_NONE
+
+        return action

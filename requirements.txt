@@ -3,3 +3,4 @@ gymnasium
 numpy
 matplotlib
 torch
+stable-baselines3
