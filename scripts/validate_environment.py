@@ -9,13 +9,10 @@ from datetime import datetime
 project_root = Path(__file__).resolve().parents[1]
 
 # Always use the project environment, not an accidental duplicate copy.
-# The environment file is in the same folder as this script.
-environment_file = Path(__file__).resolve().parent / "lane_change_env.py"
+environment_file = project_root / "lane_change_env.py"
 
 if not environment_file.exists():
-    raise FileNotFoundError(
-        f"Could not find {environment_file}"
-    )
+    raise FileNotFoundError(f"Could not find {environment_file}")
 sys.path.insert(0, str(environment_file.parent))
 
 # Import LaneChangeEnv directly
@@ -96,3 +93,97 @@ def run_episode(traffic_density, request_action, seed):
         "steps": steps,
     }
 
+
+def main():
+    results = []
+
+    print("Using environment file:")
+    print(environment_file)
+    print()
+
+    for density in DENSITIES:
+        for condition_name, request_action in (
+            COMMUNICATION_CONDITIONS.items()
+        ):
+            episode_results = []
+
+            for seed in SEEDS:
+                for episode_number in range(EPISODES_PER_SEED):
+                    episode_seed = seed * 1000 + episode_number
+
+                    result = run_episode(
+                        traffic_density=density,
+                        request_action=request_action,
+                        seed=episode_seed,
+                    )
+
+                    episode_results.append(result)
+
+            total_episodes = len(episode_results)
+            successes = sum(
+                result["success"] for result in episode_results
+            )
+            collisions = sum(
+                result["collision"] for result in episode_results
+            )
+
+            success_rate = successes / total_episodes
+            collision_rate = collisions / total_episodes
+            average_reward = sum(
+                result["reward"] for result in episode_results
+            ) / total_episodes
+            average_steps = sum(
+                result["steps"] for result in episode_results
+            ) / total_episodes
+
+            summary = {
+                "traffic_density": density,
+                "communication": condition_name,
+                "episodes": total_episodes,
+                "success_rate": success_rate,
+                "collision_rate": collision_rate,
+                "average_reward": average_reward,
+                "average_steps": average_steps,
+            }
+
+            results.append(summary)
+
+            print(
+                f"{density:>6} | "
+                f"{condition_name:>16} | "
+                f"episodes={total_episodes:>3} | "
+                f"success={success_rate:.2f} | "
+                f"collision={collision_rate:.2f} | "
+                f"reward={average_reward:.2f}"
+            )
+
+    results_directory = project_root / "results"
+    results_directory.mkdir(exist_ok=True)
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    results_file = (
+        results_directory
+        / f"environment_validation_{timestamp}.csv"
+    )
+
+    with open(results_file, "w", newline="") as file:
+        fieldnames = [
+            "traffic_density",
+            "communication",
+            "episodes",
+            "success_rate",
+            "collision_rate",
+            "average_reward",
+            "average_steps",
+        ]
+
+        writer = csv.DictWriter(file, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(results)
+
+    print()
+    print(f"Saved results to: {results_file}")
+
+
+if __name__ == "__main__":
+    main()
