@@ -133,7 +133,6 @@ class RLRequestPolicy(RequestPolicy):
             deterministic=True,
         )
 
-        # Stable-Baselines3 returns (action, state).
         if isinstance(prediction, tuple):
             prediction = prediction[0]
 
@@ -155,7 +154,6 @@ class RLRequestPolicy(RequestPolicy):
                 f"Model returned invalid request action: {action}"
             )
 
-        # Do not request information from a nonexistent neighbor.
         if action not in valid_requests(observation):
             return REQUEST_NONE
 

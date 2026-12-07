@@ -5,13 +5,6 @@ around ``LaneChangeEnv``.  On every step the wrapper performs the intended
 two-stage controller flow:
 
     request action -> preview message -> driving planner -> env.step()
-
-The reward returned to PPO/DQN is the environment reward unchanged.  In
-particular, the communication cost is not subtracted here a second time.
-
-The default heuristic driving planner makes this script runnable before the
-world-model checkpoint is available.  Once the world model is available, use
-``--planner mpc`` and provide a checkpoint plus normalization statistics.
 """
 
 from __future__ import annotations
@@ -41,10 +34,6 @@ from request_policy import (
 
 class HeuristicDrivingPlanner:
     """Small deterministic planner used when no world model is available.
-
-    This is a smoke-test planner, not the final driving controller.  It gives
-    the request policy a meaningful closed-loop signal while the model-based
-    planner/checkpoint is still being prepared.
     """
 
     def __init__(self, minimum_gap=10.0):
@@ -59,16 +48,12 @@ class HeuristicDrivingPlanner:
         if local[1] >= 1.0:
             return 0
 
-        # A requested neighbor prediction that trends downward is a useful
-        # reason to brake before attempting the lane change.
         if received and message[4] < message[2] - 0.5:
             return 2
 
         if local[2] >= self.minimum_gap and local[3] >= self.minimum_gap:
             return 3
 
-        # Wait for a safer gap.  Braking is preferable to accelerating when a
-        # lane-change gap is currently unsafe.
         return 2
 
 
@@ -182,14 +167,10 @@ class RequestPolicyEnv(gym.Env):
         allowed_requests = valid_requests(self.current_observation)
         request_is_valid = requested_action in allowed_requests
 
-        # Invalid requests are treated as no request. This prevents the agent
-        # from being charged for a nonexistent neighbor and keeps the planner
-        # preview consistent with the message actually received.
         request_action = (
             requested_action if request_is_valid else REQUEST_NONE
         )
 
-        # Preview is non-mutating and does not charge the communication cost.
         planner_observation = preview_observation(
             self.base_env,
             request_action,
@@ -223,8 +204,6 @@ class RequestPolicyEnv(gym.Env):
         )
         self.current_observation = next_observation
 
-        # Do not modify reward here: LaneChangeEnv already includes the
-        # communication cost exactly once.
         return (
             flatten_observation(next_observation),
             float(reward),
@@ -243,7 +222,6 @@ def _torch_load(path):
     try:
         return torch.load(path, map_location="cpu", weights_only=False)
     except TypeError:
-        # Compatibility with older PyTorch versions.
         return torch.load(path, map_location="cpu")
 
 
