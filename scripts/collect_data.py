@@ -6,13 +6,11 @@ import numpy as np
 
 project_root = Path(__file__).resolve().parents[1]
 
-# Find lane_change_env.py
-matches = list(project_root.rglob("lane_change_env.py"))
+# Always use the project environment, not an accidental duplicate copy.
+environment_file = project_root / "lane_change_env.py"
 
-if not matches:
-    raise FileNotFoundError("Could not find lane_change_env.py")
-
-environment_file = matches[0]
+if not environment_file.exists():
+    raise FileNotFoundError(f"Could not find {environment_file}")
 sys.path.insert(0, str(environment_file.parent))
 
 # Load LaneChangeEnv
@@ -67,6 +65,7 @@ def main():
 
         for episode in range(episodes_per_density):
             seed = density_to_id[density] * 1000 + episode
+            rng = np.random.default_rng(seed)
 
             observation, info = env.reset(seed=seed)
 
@@ -83,7 +82,7 @@ def main():
                     valid_requests.append(2)  # rear vehicle exists
                 
                 request_action = int(
-                    np.random.choice(valid_requests)
+                    rng.choice(valid_requests)
                 )
                 
                 # Preview the requested message before choosing the driving action.
@@ -95,71 +94,3 @@ def main():
                     env.action_space["drive"].sample()
                 )
                 
-                action = {
-                    "drive": drive_action,
-                    "request": request_action,
-                }
-
-                next_observation, reward, terminated, truncated, info = (
-                    env.step(action)
-                )
-
-                observations.append(
-                    flatten_observation(decision_observation)
-                )
-
-                actions.append(
-                    [
-                        drive_action,
-                        request_action,
-                    ]
-                )
-
-                next_observations.append(
-                    flatten_observation(next_observation)
-                )
-
-                rewards.append(float(reward))
-                terminated_values.append(
-                    float(terminated or truncated)
-                )
-                density_values.append(density_to_id[density])
-
-                observation = next_observation
-
-                if terminated or truncated:
-                    break
-
-        env.close()
-
-    data_directory = project_root / "data"
-    data_directory.mkdir(exist_ok=True)
-
-    output_file = data_directory / "transitions.npz"
-
-    np.savez_compressed(
-        output_file,
-        observations=np.array(observations, dtype=np.float32),
-        actions=np.array(actions, dtype=np.int64),
-        next_observations=np.array(
-            next_observations,
-            dtype=np.float32,
-        ),
-        rewards=np.array(rewards, dtype=np.float32),
-        terminated=np.array(
-            terminated_values,
-            dtype=np.float32,
-        ),
-        densities=np.array(
-            density_values,
-            dtype=np.int64,
-        ),
-    )
-
-    print("Data collection complete.")
-    print(f"Saved {len(observations)} transitions.")
-    print(f"Saved file: {output_file}")
-
-
-if __name__ == "__main__":
-    main()
