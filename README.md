@@ -4,6 +4,7 @@ This project studies whether an RL request policy can learn **when to request
 information** and **which neighboring vehicle to ask** during a lane change.
 The system uses a hierarchical model-based reinforcement-learning design.
 
+
 ## Project architecture
 
 The system has two decisions:
@@ -50,8 +51,7 @@ predicted speed at t+3
 | `scripts/planner.py` | Implements world-model prediction and random-shooting MPC. |
 | `scripts/request_policy.py` | Defines request actions and request-policy interfaces. |
 | `scripts/train_request_policy.py` | Connects the PPO request policy, message preview, and MPC driving planner. |
-| `scripts/baselines.py` | Stores baseline request strategies, including no communication, full communication, and random request. |
-| `scripts/evaluate.py` | Runs the RL policy and baseline comparisons under identical conditions. |
+| Google Colab notebook | Trains the world model and PPO request policy, runs the baseline comparisons, and creates the final evaluation tables. |
 
 ### Request actions
 
@@ -78,7 +78,7 @@ current observation
 | `data/transitions.npz` | Collected transitions containing observations, action pairs, next observations, rewards, termination flags, and traffic-density IDs. |
 | `world_model_normalized.pt` | Trained world-model checkpoint containing neural-network weights, input/output sizes, and normalization statistics. |
 | `request_policy_ppo.zip` | Trained PPO request-policy checkpoint. |
-| `results/request_policy_comparison.csv` | Evaluation results for the RL policy and required baselines. |
+| Google Colab result tables | Store the comparison results for the RL policy and communication strategies. |
 
 The world model learns:
 
@@ -93,35 +93,61 @@ The model output contains 14 values:
 12 next-observation values + reward + termination flag
 ```
 
-## Baselines
+## Baselines and evaluation
 
-The final evaluation compares:
+The final comparison is performed in Google Colab using notebook cells. The
+following strategies are evaluated with the same MPC planner, seeds, traffic
+densities, episode count, communication cost, and episode length:
 
 - **No communication:** always chooses request `0`.
 - **Full communication:** requests an available neighbor whenever possible.
 - **Random request:** randomly chooses a valid request.
 - **RL request policy:** PPO chooses request `0`, `1`, or `2`.
 
-Every method should use the same traffic densities, seeds, episode count,
-communication cost, maximum episode length, and MPC driving planner.
+The notebook records average reward, success rate, collision rate, average
+requests, average messages, invalid requests, communication cost, and average
+episode length. These tables are used directly for the report.
 
-## Reproduction workflow
+## Google Colab workflow
 
-From the repository root:
+The experiments are run in Google Colab. The notebook workflow is:
 
 ```bash
-# 1. Validate the environment
+# 1. Pull or open the project in Colab
+%cd /content/rl_final_clean
+
+# 2. Validate the environment
 python scripts/validate_environment.py
 
-# 2. Collect transitions
+# 3. Collect transitions
 python scripts/collect_data.py
 
-# 3. Train the world model
-# Run the world-model training notebook or training script.
+# 4. Load and normalize transitions.npz
+# Run the world-model preparation cells.
 
-# 4. Train the PPO request policy
-# Run scripts/train_request_policy.py with the trained world model.
+# 5. Train the world model
+# Run the world-model training cell and save the checkpoint.
 
-# 5. Evaluate all request strategies
-python scripts/evaluate.py
+# 6. Train the PPO request policy
+# Create the MPC planner and run PPO training in Colab.
+
+# 7. Evaluate the strategies in Colab
+# Run the notebook cells for no communication, ask front, ask rear,
+# full communication, random request, and the RL request policy.
+
+# 8. Display and save the final results table
+# Use the resulting pandas table in the report.
 ```
+
+## Completed implementation checklist
+
+- [x] The environment includes no-neighbor, front-only, rear-only, and front-and-rear scenarios.
+- [x] Rear requests produce messages when a rear vehicle is available.
+- [x] The world model is trained using the final transition dataset.
+- [x] The PPO request policy is trained using the final world model and MPC planner.
+- [x] No-communication, full-communication, random-request, and RL-request methods are evaluated in Google Colab.
+- [x] Evaluation uses consistent traffic densities, seeds, communication costs, and episode settings.
+- [x] Final comparison tables are generated and saved from the Google Colab notebook.
+- [x] Model checkpoints and normalization statistics are saved for reproducibility.
+
+
