@@ -113,16 +113,22 @@ class LaneChangeEnv(gym.Env):
                                     lane_index=start_lane_index,
                                     x=float(vehicle.position[0]))
 
+        # Use varied gaps so communication can matter. A fixed 35-meter gap
+        # makes every lane change nearly automatic, even in high traffic.
+        possible_gaps = np.array([12.0, 16.0, 22.0, 30.0], dtype=np.float32)
+
         if self.scenario_name in ("front_only", "front_and_rear"):
             front_vehicle = vehicles[0]
+            front_gap = float(rng.choice(possible_gaps))
             self._place_vehicle(front_vehicle, target_lane, target_lane_index,
-                                ego_x + 35.0)
+                                ego_x + front_gap)
             front_vehicle.speed = float(ego.speed)
 
         if self.scenario_name in ("rear_only", "front_and_rear"):
             rear_vehicle = vehicles[1] if self.scenario_name == "front_and_rear" else vehicles[0]
+            rear_gap = float(rng.choice(possible_gaps))
             self._place_vehicle(rear_vehicle, target_lane, target_lane_index,
-                                ego_x - 35.0)
+                                ego_x - rear_gap)
             rear_vehicle.speed = float(ego.speed)
 
     def _place_vehicle(self, vehicle, target_lane, lane_index, x):
@@ -135,7 +141,22 @@ class LaneChangeEnv(gym.Env):
 
     def step(self, action):
         drive_action = int(action["drive"])
-        request_action = int(action["request"])
+        requested_request_action = int(action["request"])
+
+        if requested_request_action not in (0, 1, 2):
+            raise ValueError("Invalid request action")
+
+        # Invalid requests become no-request and do not incur a cost.
+        if requested_request_action == 1:
+            request_is_valid = self._find_neighbor("front") is not None
+        elif requested_request_action == 2:
+            request_is_valid = self._find_neighbor("rear") is not None
+        else:
+            request_is_valid = True
+
+        request_action = (
+            requested_request_action if request_is_valid else 0
+        )
 
         if request_action == 0:
             message = np.zeros(5, dtype=np.float32)
@@ -197,6 +218,9 @@ class LaneChangeEnv(gym.Env):
             "request_scenario": self.scenario_name,
             "drive_action": drive_action,
             "request_action": request_action,
+            "requested_request_action": requested_request_action,
+            "executed_request_action": request_action,
+            "request_was_valid": request_is_valid,
             "communication_cost": self.communication_cost if request_action else 0.0,
         })
         return observation, reward, terminated, truncated, info
