@@ -163,19 +163,27 @@ class RequestPolicyEnv(gym.Env):
         if self.current_observation is None:
             raise RuntimeError("reset() must be called before step()")
 
-        requested_action = int(np.asarray(action).reshape(-1)[0])
-        if requested_action not in (0, 1, 2):
-            raise ValueError("Request action must be 0, 1, or 2")
+        # requested_action = int(np.asarray(action).reshape(-1)[0])
+        # if requested_action not in (0, 1, 2):
+        #     raise ValueError("Request action must be 0, 1, or 2")
 
-        # Invalid requests (for example, asking for a missing rear vehicle)
-        # become no-request.  This keeps the policy from paying for a message
-        # that cannot be received while preserving the fixed action space.
+        # # Invalid requests (for example, asking for a missing rear vehicle)
+        # # become no-request.  This keeps the policy from paying for a message
+        # # that cannot be received while preserving the fixed action space.
+        # allowed_requests = valid_requests(self.current_observation)
+        # request_action = (
+        #     requested_action
+        #     if requested_action in allowed_requests
+        #     else REQUEST_NONE
+        # )
+
+        requested_action = int(np.asarray(action).reshape(-1)[0])
+
         allowed_requests = valid_requests(self.current_observation)
-        request_action = (
-            requested_action
-            if requested_action in allowed_requests
-            else REQUEST_NONE
-        )
+        request_is_valid = requested_action in allowed_requests
+
+        # Preserve the policy's actual request.
+        request_action = requested_action
 
         # Preview is non-mutating and does not charge the communication cost.
         planner_observation = preview_observation(
