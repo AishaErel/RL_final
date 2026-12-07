@@ -9,10 +9,13 @@ from datetime import datetime
 project_root = Path(__file__).resolve().parents[1]
 
 # Always use the project environment, not an accidental duplicate copy.
-environment_file = project_root / "lane_change_env.py"
+# The environment file is in the same folder as this script.
+environment_file = Path(__file__).resolve().parent / "lane_change_env.py"
 
 if not environment_file.exists():
-    raise FileNotFoundError(f"Could not find {environment_file}")
+    raise FileNotFoundError(
+        f"Could not find {environment_file}"
+    )
 sys.path.insert(0, str(environment_file.parent))
 
 # Import LaneChangeEnv directly
